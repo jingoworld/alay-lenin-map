@@ -24,6 +24,9 @@ html,body{height:100%}
 .stat{background:#f5f6f8;border-radius:8px;padding:9px 11px}
 .stat span{display:block;font-size:11.5px;color:var(--sub)}
 .stat b{font-size:18px;letter-spacing:-.3px}
+.segs{grid-column:1/3;list-style:none;margin:2px 0 0;padding:0}
+.segs li{border-top:1px solid #eceef1;padding:7px 2px;font-size:12.5px;line-height:1.45}
+.segs b{display:block;font-size:13px}.segs span{color:var(--sub)}
 .cnote{font-size:12px;color:var(--sub);line-height:1.5;margin:0 0 14px}
 #play{width:100%;appearance:none;border:0;border-radius:9px;background:var(--ink);color:#fff;font:inherit;font-weight:700;font-size:14.5px;padding:12px;cursor:pointer}
 .ctl{display:flex;gap:6px;margin-top:6px}
@@ -77,7 +80,7 @@ html,body{height:100%}
   </div>
   <h2>주요 거점</h2>
   <ul id="plist"></ul>
-  <p class="src">경로: OpenStreetMap 등산로를 BRouter로 연결, 고도는 지형 데이터 기준이라 고개 공식 고도와 조금 다릅니다. 흰 표시는 위치 추정 지점입니다. 점선은 차량 이동이며 오시–코조캘렌–CBT 유르트는 개략선입니다. 현장 GPS로 확인 전까지 안내용으로만 씁니다.</p>
+  <p class="src">경로: OpenStreetMap 등산로를 BRouter로 연결, 고도는 지형 데이터 기준이라 고개 공식 고도와 조금 다릅니다. 흰 표시는 위치 추정 지점입니다. 점선은 차량 이동이며 오시–코조캘렌–CBT 유르트는 개략선입니다. 경로는 안내용입니다.</p>
  </aside>
  <div id="mapbox"><div id="map"></div><div id="cursor"></div><button id="layer">위성 지도</button><div id="err"></div></div>
  <section id="prof" aria-label="고도계">
@@ -135,7 +138,7 @@ for(const p of T.pois){
  const m=new mapboxgl.Marker({element:el,anchor:'top'}).setLngLat([p.lng,p.lat]).setPopup(pop).addTo(map);
  POIM[p.id]={p,m,el};
  const li=document.createElement('li');
- li.innerHTML=`<button><span class="pin k-${p.kind}"></span>${p.name}<small>${p.ele?p.ele.toLocaleString('ko-KR')+'m':'고도 확인 중'}</small></button>`;
+ li.innerHTML=`<button><span class="pin k-${p.kind}"></span>${p.name}<small>${p.ele?p.ele.toLocaleString('ko-KR')+'m':''}</small></button>`;
  li.firstChild.onclick=()=>{stopPlay();map.flyTo({center:[p.lng,p.lat],zoom:p.kind==='city'?10:13,pitch:50,duration:1400});m.togglePopup();};
  $('#plist').append(li);
 }
@@ -195,7 +198,7 @@ function selectCourse(k,fly=true){
  stopPlay();cur=k;prog=0;cursorKm=null;path=null;const c=T.courses[k];
  $$('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===k));
  $('#csub').textContent=c.sub;$('#cnote').textContent=c.note;
- const s=c.stats;$('#stats').innerHTML=[['걷는 거리',s.km+' km'],['최고 고도',fmt(s.max)+' m'],['오르막',fmt(s.up)+' m'],['내리막',fmt(s.dn)+' m']].map(([a,b])=>`<div class="stat"><span>${a}</span><b>${b}</b></div>`).join('');
+ const s=c.official;$('#stats').innerHTML=[['걷는 거리',s.km+' km'],['걷는 시간',s.h],['오르막',fmt(s.up)+' m'],['내리막',fmt(s.dn)+' m'],['최고 고도',fmt(s.max)+' m']].map(([a,b])=>`<div class="stat"><span>${a}</span><b>${b}</b></div>`).join('')+`<ul class="segs">${s.segs.map(([a,b])=>`<li><b>${a}</b><span>${b}</span></li>`).join('')}</ul>`;
  for(const {p,el} of Object.values(POIM)) el.classList.toggle('dim',!!p.course&&p.course!==k);
  $('#readout').textContent='그래프에 마우스를 올려 보세요';
  placeCursor();drawChart();paintActive();

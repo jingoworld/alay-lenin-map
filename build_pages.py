@@ -54,12 +54,30 @@ META = {
 }
 ALT = {
     '6': [('D1', 800, 800), ('D2', 3600, 3000), ('D3', 4150, 3600), ('D4', 3600, 963), ('D5', 963, None)],
-    '7': [('D1', 800, 800), ('D2', 2200, 2200), ('D3', 4185, None), ('D4', 3600, 3600), ('D5', 4150, 963), ('D6', 963, None)],
-    '9': [('D1', 450, 450), ('D2', 963, 963), ('D3', 2200, 2200), ('D4', 4185, None), ('D5', 3600, 3600), ('D6', 4150, 450), ('D7', 700, 700), ('D8', 700, None)],
+    '7': [('D1', 800, 800), ('D2', 2200, 2200), ('D3', 4185, 3841), ('D4', 3600, 3600), ('D5', 4150, 963), ('D6', 963, None)],
+    '9': [('D1', 450, 450), ('D2', 963, 963), ('D3', 2200, 2200), ('D4', 4185, 3841), ('D5', 3600, 3600), ('D6', 4150, 450), ('D7', 700, 700), ('D8', 700, None)],
 }
+# 인원 구간별 1인 권장 판매가(만원). output/270720_키르기스_5종원가/03_cost_report.md, 2026-11-05 진우님 확정 구간가.
+# (8~9명, 10~13명, 14~20명) 항공 불포함 / 항공 포함
+PRICE = {'6': ((246, 229, 208), (355, 338, 317)),
+         '7': ((290, 271, 246), (399, 380, 356)),
+         '9': ((423, 393, 354), (581, 551, 511))}
+BANDS = ('8~9명', '10~13명', '14~20명')
+PRICE_NOTE = '1인 요금, 항공 불포함, 2027년 예상 요금입니다. 환율 1USD=1,450원 기준이며 확정 견적 때 바뀔 수 있습니다.'
+
+
+def price_table(keys):
+    """인원 구간별 1인 요금 표(항공 불포함만 보여 준다). keys가 하나면 상품 하나, 여럿이면 비교표."""
+    if len(keys) == 1:
+        rows = ''.join(f'<tr><td>{n}</td><td><b>{x}만원</b></td></tr>' for n, x in zip(BANDS, PRICE[keys[0]][0]))
+        return f'<div class="scroll"><table class="cmp"><tr><th>출발 인원</th><th>1인 요금 (항공 불포함)</th></tr>{rows}</table></div>'
+    head = ''.join(f'<th>{META[k]["name"]}</th>' for k in keys)
+    rows = ''.join(f'<tr><td>{n}</td>' + ''.join(f'<td><b>{PRICE[k][0][i]}만원</b></td>' for k in keys) + '</tr>'
+                   for i, n in enumerate(BANDS))
+    return f'<div class="scroll"><table class="cmp"><tr><th>출발 인원</th>{head}</tr>{rows}</table></div>'
 NAV = [('index.html', '코스 지도'), ('compare.html', '일정 비교'), ('trip-6.html', '6일 레닌봉'),
        ('trip-7.html', '7일 알라이·레닌봉'), ('trip-9.html', '9일 + 사마르칸트')]
-ALT_NOTE = '막대는 그날 오른 최고 지점, 점은 자는 곳입니다. 점이 없는 날은 두드림유르트(고도 미측정) 또는 기내 숙박입니다. 코조캘렌은 2,200m(Visit Alay) 기준입니다.'
+ALT_NOTE = '막대는 그날 오른 최고 지점, 점은 자는 곳입니다. 점이 없는 날은 기내 숙박입니다. 코조캘렌은 2,200m(Visit Alay) 기준입니다.'
 
 
 def esc(s):
@@ -67,7 +85,11 @@ def esc(s):
 
 
 def red(s):
-    return re.sub(r'\[[^\]\n]*확인 필요\]', lambda m: f'<span class="chk">{m[0]}</span>', esc(s))
+    """손님이 보는 페이지라 내부용 [확인 필요] 표시를 지운다(고객용 PDF와 같은 규칙)."""
+    s = re.sub(r'\[확인 ?필요\]km\(([^)]*)\)', r'\1', s)
+    s = re.sub(r'\s*•\s*해외여행자보험\s*\[확인 ?필요\]', '', s)
+    s = re.sub(r'\s*\[[^\]\n]*확인 ?필요\]', '', s)
+    return esc(s)
 
 
 def page(cur, title, body):
@@ -125,16 +147,14 @@ def compare():
 {cards()}
 <h2>핵심 지표</h2>
 <div class="scroll"><table class="cmp"><tr><th>지표</th>{head}</tr>{tr}
-<tr><td>인원·요금</td><td colspan="3">출발 8~20명 · 1인 요금 <span class="chk">[확인 필요]</span></td></tr></table></div>
+<tr><td>출발 인원</td><td colspan="3">최소 8명 · 최대 20명</td></tr></table></div>
+<h2>인원별 1인 요금</h2>
+{price_table(['6', '7', '9'])}
+<p class="cap">{PRICE_NOTE}</p>
 <h2>일자별 고도</h2>
 <p class="fig">4,000m를 넘는 날은 6일 1번, 7·9일 2번</p>
 <div class="scroll">{alt_svg(['6', '7', '9'])}</div>
-<p class="cap">{ALT_NOTE}</p>
-<h2>확인할 점</h2>
-<ul class="cap">
-<li>코조캘렌 고도가 자료마다 다르고(2,200m, 3,000m), 두드림유르트 고도는 없습니다.</li>
-<li>항공은 2026년 스케줄 기준입니다. 타슈켄트-오시 항공은 수·토 운항이라 일정이 바뀌면 9일 상품의 틀도 바뀝니다.</li>
-</ul>''')
+<p class="cap">{ALT_NOTE}</p>''')
 
 
 def day_html(d):
@@ -184,7 +204,7 @@ dlg.addEventListener('click',e=>{{if(e.target===dlg)dlg.close();}});
 def trip(key, t):
     m = META[key]
     facts = [('기간', m['nights']), ('최고 고도', m['peak']), ('트레킹 일수', m['trek']), ('항공', m['air']),
-             ('산악 숙박', m['stay']), ('1인 요금', red(t['price']))]
+             ('산악 숙박', m['stay']), ('1인 요금 (항공 불포함)', f'{min(PRICE[key][0])}만원부터')]
     f = ''.join(f'<div class="fact"><span>{a}</span><b>{b}</b></div>' for a, b in facts)
     info = [('출발 인원', t['people']), ('숙소·차량', t['base']), ('포함', t['inc']), ('불포함', t['exc']), ('참고', t['note'])]
     dl = ''.join(f'<dt>{a}</dt><dd>{red(b)}</dd>' for a, b in info if b)
@@ -194,6 +214,9 @@ def trip(key, t):
 <div class="facts">{f}</div>
 <div class="acts"><a class="btn" href="index.html?course={m["course"]}">코스 지도에서 보기</a><button class="btn sec" id="open-sheet" type="button">일정표 미리보기</button><a class="btn sec" href="compare.html">일정 비교로 돌아가기</a></div>
 {sheet_modal(key, t)}
+<h2>인원별 1인 요금</h2>
+{price_table([key])}
+<p class="cap">{PRICE_NOTE}</p>
 <h2>일자별 일정</h2>
 {"".join(day_html(d) for d in t["days"])}
 <h2>일자별 고도</h2>
